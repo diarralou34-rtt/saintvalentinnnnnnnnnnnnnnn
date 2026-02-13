@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Saint-Valentin · Surprise</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0f0b1a;
+--panel:#111;
+--accent:#ff4d8b;
+--muted:#bdbdbd;
+--glass: rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box}
+html,body{height:100%; margin:0; font-family:"Poppins",system-ui,Arial; background: radial-gradient(ellipse at 10% 10%, rgba(255,77,139,0.06), transparent 10%), linear-gradient(180deg,#0b0820 0%, #0f0b1a 100%); color:#fff}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;position:sticky;top:0;background:linear-gradient(180deg, rgba(0,0,0,0.25), transparent);backdrop-filter:blur(4px);z-index:50}
+header .logo{display:flex;align-items:center;gap:12px}
+.logo .dot{width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:14px;font-weight:600}
+nav a.active{color:#fff;text-shadow:0 0 12px rgba(255,77,139,0.25)}
+main{padding:28px;max-width:1100px;margin:0 auto}
+.page{display:none; padding:18px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow: 0 6px 30px rgba(0,0,0,0.5); position:relative; overflow:hidden}
+.page.visible{display:block}
+.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.card{background:var(--glass);padding:18px;border-radius:12px;flex:1;min-width:280px}
+h1{margin:0;font-size:28px;letter-spacing:-0.5px}
+p.lead{color:var(--muted);margin-top:8px}
+.big-button{display:inline-block;padding:12px 18px;border-radius:999px;background:linear-gradient(90deg,var(--accent),#ff7aa9);color:#111;font-weight:800;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 30px rgba(255,77,139,0.18);border:none}
+.small{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+/* quiz */
+.question{padding:16px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border:1px solid rgba(255,255,255,0.02); position:relative}
+.answers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.03);cursor:pointer;font-weight:700;color:var(--muted)}
+.btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.6)}
+.result{margin-top:12px;font-weight:800;font-size:18px;min-height:38px}
+.win{color:#9ef08f;text-shadow:0 4px 18px rgba(158,240,143,0.08)}
+.lose{color:#ff8080;text-shadow:0 4px 18px rgba(255,128,128,0.06)}
+/* confetti / hearts layers */
+.overlay-canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:12}
+/* valentine prompt */
+.valentines-center{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px}
+.val-buttons{display:flex;gap:16px;margin-top:18px}
+.btn-yes{background:linear-gradient(90deg,#ff6aa3,#ff2e6d);color:white;padding:12px 20px;border-radius:40px;border:none;font-weight:900;cursor:pointer;transform-origin:center}
+.btn-no{background:transparent;border:2px solid rgba(255,255,255,0.08);padding:10px 18px;border-radius:40px;color:var(--muted);cursor:pointer;position:relative}
+.love-meter{height:18px;border-radius:12px;background:rgba(255,255,255,0.03);overflow:hidden;width:100%;max-width:420px;margin-top:18px}
+.love-fill{height:100%;background:linear-gradient(90deg,#ff6aa3,#ff2e6d);width:0;transition:width 1.2s cubic-bezier(.22,.9,.35,1)}
+/* happy text */
+.letter{padding:22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));margin-top:14px}
+.hearts-floating{position:absolute;left:0;top:0;pointer-events:none;z-index:14}
+footer{padding:22px;text-align:center;color:var(--muted);font-size:13px}
+/* responsive */
+@media (max-width:720px){ header{padding:12px} .hero{flex-direction:column} }
+/* animations helper */
+.pulse { animation: pulse 1s infinite alternate; }
+@keyframes pulse { from{transform:scale(1)} to{transform:scale(1.06)} }
+.pop { animation: pop 450ms cubic-bezier(.2,.9,.3,1); }
+@keyframes pop { from{transform:scale(.75)} to{transform:scale(1)} }
+/* sad overlay */
+.sad-overlay{position:absolute;inset:0;background:linear-gradient(180deg, rgba(2,6,23,0.6), rgba(2,6,23,0.85));display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:60;color:#9fb6ff}
+.floating-emoji{position:absolute;font-size:22px;opacity:0.95;animation: floaty 3s linear infinite}
+@keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">
+<div class="dot"></div>
+<div>
+<div style="font-weight:800">Saint-Valentin</div>
+<div style="font-size:12px;color:var(--muted)">Une surprise interactive</div>
+</div>
+</div>
+<nav>
+<a href="#home" data-nav class="active">Accueil</a>
+<a href="#quiz" data-nav>Quiz</a>
+<a href="#val" data-nav>Veux-tu être ma Valentine ?</a>
+<a href="#lettre" data-nav>Lettre</a>
+<a href="#extras" data-nav>Extras</a>
+</nav>
+</header>
+
+<main>
+<!-- Page: Home -->
+<section id="home" class="page visible">
+<div class="hero">
+<div class="card">
+<h1>Surprise pour elle 💘</h1>
+<p class="lead">Un site interactif pour la Saint-Valentin — animations, quiz, coeurs, confettis, et moments qui touchent. Fais défiler et joue ensemble.</p>
+<div style="margin-top:12px">
+<button class="big-button" id="startQuiz">Commencer le quiz</button>
+<button class="big-button" style="background:linear-gradient(90deg,#6ea8ff,#7b6dff);margin-left:10px" onclick="location.hash='#val'">La grande question</button>
+</div>
+</div>
+<div class="card" style="min-width:320px;">
+<h2>Animations incluses</h2>
+<ul style="color:var(--muted);margin-top:10px;line-height:1.6">
+<li>Confettis et coeurs animés</li>
+<li>Choix interactifs avec retours « t'as gagné / t'as perdu »</li>
+<li>Bouton “Non” farceur qui fuit</li>
+<li>Lettre personnalisée « à quel point je suis heureux »</li>
+</ul>
+<p class="small" style="margin-top:8px">Tu peux modifier les bonnes réponses dans le script (objet <code>answers</code>).</p>
+</div>
+</div>
+</section>
+
+<!-- Page: Quiz -->
+<section id="quiz" class="page">
+<canvas class="overlay-canvas" id="canvasQuiz"></canvas>
+<h2>Quiz spécial</h2>
+<p class="small" style="margin-top:6px">Réponds aux questions — si tu as la bonne réponse : <strong>t'as gagné</strong> avec animations.</p>
+<div class="grid" id="quizGrid">
+<!-- questions injected by JS -->
+</div>
+</section>
+
+<!-- Page: Valentine prompt -->
+<section id="val" class="page">
+<div class="valentines-center">
+<h1>Veux-tu être ma Valentine ? 💌</h1>
+<p class="small">Choisis oui ou non... (indice : choisis oui)</p>
+<div class="val-buttons">
+<button class="btn-yes" id="btnYes">Oui</button>
+<button class="btn-no" id="btnNo">Non</button>
+</div>
+<div class="love-meter" aria-hidden>
+<div class="love-fill" id="loveFill"></div>
+</div>
+
+<div class="letter" id="valResult" style="width:100%;max-width:720px;display:none;margin-top:18px;text-align:center">
+<!-- result filled by JS -->
+</div>
+</div>
+</section>
+
+<!-- Page: Lettre -->
+<section id="lettre" class="page">
+<h2>À quel point je suis heureux d'être avec toi</h2>
+<div class="card letter">
+<p style="font-size:18px;line-height:1.6">
+<span id="customMessage">Chaque jour avec toi est un nouveau morceau de bonheur. Ton rire, ta façon de me regarder, même les petits silences — tout me rappelle combien j’ai de la chance. Merci d’être toi.</span>
+</p>
+<div style="margin-top:12px">
+<button class="btn" id="animateHearts">Faire pleuvoir des coeurs</button>
+</div>
+</div>
+</section>
+
+<!-- Page: Extras -->
+<section id="extras" class="page">
+<h2>Extras et petites farces</h2>
+<div class="grid">
+<div class="card">
+<h3>Effet photo</h3>
+<p class="small">Tu peux ajouter une image ici et appliquer un flou doux, ou la faire pulser.</p>
+<div style="margin-top:10px">
+<input type="file" id="imgInput" accept="image/*">
+</div>
+<div style="margin-top:10px" id="imgPreviewWrap"></div>
+</div>
+<div class="card">
+<h3>Messages surprises</h3>
+<p class="small">Ajoute des phrases qui apparaissent aléatoirement.</p>
+<textarea id="surpriseText" placeholder="Ex: Tu rends mes journées meilleures..." style="width:100%;min-height:120px"></textarea>
+<div style="margin-top:8px"><button class="btn" id="previewSurprise">Prévisualiser</button></div>
+<div id="surpriseWrap" style="margin-top:8px"></div>
+</div>
+</div>
+</section>
+
+<!-- hearts floating container -->
+<div class="hearts-floating" id="heartsContainer"></div>
+</main>
+
+<footer>Fait avec ❤️ — personnalise les réponses dans le code.</footer>
+
+<!-- Templates hidden -->
+<template id="questionTpl">
+<div class="question">
+<div class="qtext"></div>
+<div class="answers"></div>
+<div class="result"></div>
+</div>
+</template>
+
+<script>
+/* === CONFIG: modifie les réponses correctes ici ===
+L'objet answers contient la "bonne" réponse (string, comparée en minuscule).
+Tu peux ajouter/retirer questions dans l'array questions.
+*/
+const answers = {
+"couleurPref": "bleu",
+"veuxTuMaimer": "oui",
+"boissonPref": "oasis",
+"sportPref": "basket",
+// tu peux ajouter d'autres clés ici...
+};
+
+const questions = [
+{ id: 'couleurPref', text: "C'est quoi ma couleur préférée ?", choices: ["bleu","jaune","rouge","rose"], good: answers.couleurPref },
+{ id: 'veuxTuMaimer', text: "Veux-tu m'aimer ?", choices: ["oui","non","peut-être"], good: answers.veuxTuMaimer },
+{ id: 'boissonPref', text: "C'est quoi ma boisson préférée ?", choices: ["oasis","coca","eau","jus"], good: answers.boissonPref },
+{ id: 'sportPref', text: "Je fais quoi comme sport ?", choices: ["basket","foot","natation","boxe"], good: answers.sportPref },
+// extras automatiques — tu peux les éditer
+{ id: 'repasPref', text: "Plutôt sucré ou salé ?", choices: ["sucré","salé","les deux"], good: "sucré" },
+{ id: 'filmPref', text: "Film préféré : romantique ou action ?", choices: ["romantique","action","comédie"], good: "romantique" },
+{ id: 'placePref', text: "Où préfère-t-elle aller en sortie ?", choices: ["parc","cinema","concert","caf\u00e9"], good: "parc" },
+];
+
+/* ====== Helpers: confettis, hearts, emojis ====== */
+function random(min,max){return Math.random()*(max-min)+min}
+
+function emitConfetti(container, n=40){
+// basic confetti using DOM elements
+for(let i=0;i<n;i++){
+const el = document.createElement('div');
+el.textContent = ["🎉","✨","💥","🎊"][Math.floor(Math.random()*4)];
+el.style.position = 'absolute';
+el.style.left = (random(20,80)) + '%';
+el.style.top = '-10%';
+el.style.fontSize = (random(16,36))+'px';
+el.style.opacity = 0.95;
+el.style.transform = `rotate(${random(-360,360)}deg)`;
+el.style.transition = `transform ${random(1200,2200)}ms linear, top ${random(1200,2600)}ms cubic-bezier(.2,.9,.4,1)`;
+container.appendChild(el);
+requestAnimationFrame(()=> {
+el.style.top = (random(60,120)) + '%';
+el.style.transform = `translateX(${random(-200,200)}px) rotate(${random(-720,720)}deg)`;
+el.style.opacity = 0;
+});
+setTimeout(()=>el.remove(), 2800);
+}
+}
+
+function emitHearts(n=25){
+const wrap = document.getElementById('heartsContainer');
+for(let i=0;i<n;i++){
+const h = document.createElement('div');
+h.className = 'floating-emoji';
+h.style.left = (random(5,95)) + '%';
+h.style.top = (random(20,80)) + '%';
+h.style.fontSize = (random(18,44))+'px';
+h.textContent = ["💖","💘","❤️","💞"][Math.floor(Math.random()*4)];
+h.style.animationDuration = (random(2.4,5))+'s';
+wrap.appendChild(h);
+setTimeout(()=>h.remove(), 4200 + Math.random()*1200);
+}
+}
+
+/* ====== NAV handling ====== */
+const navLinks = document.querySelectorAll('[data-nav]');
+function showPage(hash){
+if(!hash) hash = '#home';
+navLinks.forEach(a=>a.classList.toggle('active', a.getAttribute('href')===hash));
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('visible'));
+const el = document.querySelector(hash);
+if(el) el.classList.add('visible');
+}
+window.addEventListener('hashchange', ()=> showPage(location.hash) );
+showPage(location.hash || '#home');
+
+/* ====== Build quiz UI ====== */
+const quizGrid = document.getElementById('quizGrid');
+const tpl = document.getElementById('questionTpl');
+
+function createQuestion(q){
+const node = tpl.content.cloneNode(true);
+const container = node.querySelector('.question');
+node.querySelector('.qtext').textContent = q.text;
+const answersWrap = node.querySelector('.answers');
+q.choices.forEach(choice => {
+const btn = document.createElement('button');
+btn.className = 'btn';
+btn.textContent = choice;
+btn.addEventListener('click', ()=> handleAnswer(q, choice, container));
+answersWrap.appendChild(btn);
+});
+return node;
+}
+
+function handleAnswer(q, selected, container){
+const res = container.querySelector('.result');
+const correct = String(q.good).toLowerCase().trim();
+const pick = String(selected).toLowerCase().trim();
+container.classList.add('pop');
+setTimeout(()=>container.classList.remove('pop'),450);
+if(pick === correct){
+res.innerHTML = `<span class="win">T'as gagné 🎉</span>`;
+// animation: confetti + hearts
+emitConfetti(container, 28);
+emitHearts(14);
+// special visuals for some answers
+if(q.id === 'sportPref' && pick === 'basket'){
+// show basket emojis floating
+showEmojiBurst(container, '🏀', 12);
+}
+if(q.id === 'veuxTuMaimer' && pick === 'oui'){
+showEmojiBurst(container, '💗', 20);
+}
+} else {
+res.innerHTML = `<span class="lose">T'as perdu 😢</span>`;
+// sad animation: rain of tears emoji
+showEmojiBurst(container, '😢', 10);
+}
+}
+
+/* emoji burst helper (DOM) */
+function showEmojiBurst(container, emoji, n=12){
+for(let i=0;i<n;i++){
+const e = document.createElement('div');
+e.textContent = emoji;
+e.style.position = 'absolute';
+e.style.left = (random(10,80)) + '%';
+e.style.top = (random(10,40)) + '%';
+e.style.fontSize = (random(18,42))+'px';
+e.style.opacity = 0.95;
+e.style.transition = `transform ${random(900,1600)}ms cubic-bezier(.2,.9,.4,1), top ${random(1100,2000)}ms ease-out, opacity 800ms`;
+container.appendChild(e);
+requestAnimationFrame(()=>{
+e.style.top = (random(60,120)) + '%';
+e.style.transform = `translateX(${random(-200,200)}px) rotate(${random(-720,720)}deg)`;
+e.style.opacity = 0;
+});
+setTimeout(()=>e.remove(), 2200);
+}
+}
+
+/* populate quiz */
+questions.forEach(q => {
+const node = createQuestion(q);
+quizGrid.appendChild(node);
+});
+
+/* start button */
+document.getElementById('startQuiz').addEventListener('click', ()=> {
+location.hash = '#quiz';
+// small confetti on start
+setTimeout(()=>emitConfetti(document.querySelector('#quiz .page') || document.body, 30), 400);
+});
+
+/* ====== Valentine prompt behaviour ====== */
+const btnNo = document.getElementById('btnNo');
+const btnYes = document.getElementById('btnYes');
+const loveFill = document.getElementById('loveFill');
+const valResult = document.getElementById('valResult');
+
+let noMoveInterval;
+function moveNoRandom(){
+// move to random position within viewport small area
+const wrap = document.querySelector('#val .val-buttons');
+const rect = wrap.getBoundingClientRect();
+const x = random(0, rect.width - 60);
+const y = random(0, rect.height - 36);
+btnNo.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+/* on hover, the "non" fuit */
+btnNo.addEventListener('mouseenter', ()=>{
+moveNoRandom();
+// also wobble
+btnNo.classList.add('pulse');
+setTimeout(()=>btnNo.classList.remove('pulse'), 600);
+});
+btnNo.addEventListener('click', (e)=>{
+// prevent easy click: on click, jump away
+e.preventDefault();
+moveNoRandom();
+});
+
+/* on yes: big celebration */
+btnYes.addEventListener('click', async ()=>{
+// enlarge then confetti and hearts, text
+btnYes.style.transform = 'scale(1.12)';
+btnYes.classList.add('pop');
+setTimeout(()=> { btnYes.style.transform=''; btnYes.classList.remove('pop') }, 700);
+loveFill.style.width = '100%';
+emitConfetti(document.querySelector('#val'), 60);
+emitHearts(40);
+// animated enlarge of container
+const container = document.querySelector('#val .valentines-center');
+container.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}], {duration:900, easing:'cubic-bezier(.2,.9,.3,1)'});
+// show message
+valResult.style.display = 'block';
+valResult.innerHTML = `<div style="font-size:20px;font-weight:900;color:#fff">T'as gagné Alou ! 💗💗</div>
+<div style="margin-top:8px;color:var(--muted)">Je t'aime, je suis tellement heureux d'être avec toi</div>`;
+// add many little je t'aime floating
+for(let i=0;i<10;i++){ setTimeout(()=> emitHearts(6), i*160) }
+});
+
+/* if they somehow press non (we make it hard), show sad overlay and emojis */
+btnNo.addEventListener('dblclick', ()=>{
+// rare case: someone manages to double click - show sad overlay
+const overlay = document.createElement('div');
+overlay.className = 'sad-overlay';
+overlay.innerHTML = `<div style="font-size:30px;font-weight:900">Oh non... 😢</div><div style="margin-top:12px;color:var(--muted)">Trop triste... mais je respecte ton choix.</div>`;
+document.querySelector('#val').appendChild(overlay);
+// animate lots of sad emojis
+showEmojiBurst(overlay, '😢', 30);
+setTimeout(()=>overlay.remove(), 4000);
+});
+
+/* ====== image preview in extras ====== */
+document.getElementById('imgInput').addEventListener('change', function(ev){
+const file = this.files[0];
+if(!file) return;
+const reader = new FileReader();
+reader.onload = e=>{
+const wrap = document.getElementById('imgPreviewWrap');
+wrap.innerHTML = `<img src="${e.target.result}" style="max-width:100%;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.6)">`;
+// subtle pulse when clicked
+wrap.querySelector('img').addEventListener('click', (i)=> {
+i.target.classList.add('pulse');
+setTimeout(()=>i.target.classList.remove('pulse'), 800);
+});
+};
+reader.readAsDataURL(file);
+});
+
+/* ====== surprises preview ====== */
+document.getElementById('previewSurprise').addEventListener('click', ()=>{
+const txt = document.getElementById('surpriseText').value || "Tu rends mes journées meilleures, merci d'être là.";
+const wrap = document.getElementById('surpriseWrap');
+wrap.innerHTML = `<div style="padding:10px;border-radius:8px;background:linear-gradient(90deg,#ff6aa3,#ff2e6d);color:white;font-weight:800">${txt}</div>`;
+emitHearts(12);
+});
+
+/* ====== Lettre hearts button ====== */
+document.getElementById('animateHearts').addEventListener('click', ()=>{
+emitHearts(40);
+});
+
+/* ====== little canvas background confetti for quiz page ====== */
+(function canvasLoop(){
+const c = document.getElementById('canvasQuiz');
+if(!c) return;
+const ctx = c.getContext('2d');
+let W = c.width = c.clientWidth;
+let H = c.height = c.clientHeight;
+window.addEventListener('resize', ()=>{ W=c.width=c.clientWidth; H=c.height=c.clientHeight });
+// particles
+const parts = [];
+for(let i=0;i<24;i++){
+parts.push({x:random(0,W), y:random(0,H), s:random(6,18), vy:random(0.2,1.6), ch: ["💖","✨","🎉","💘","💞","🏀"][Math.floor(Math.random()*6)]});
+}
+function draw(){
+ctx.clearRect(0,0,W,H);
+parts.forEach(p=>{
+ctx.font = p.s + "px serif";
+ctx.fillText(p.ch, p.x, p.y);
+p.y += p.vy;
+p.x += Math.sin(p.y/40) * 0.6;
+if(p.y > H + 40){ p.y = -20; p.x = random(0,W) }
+});
+requestAnimationFrame(draw);
+}
+draw();
+})();
+
+/* ====== Extra: make the "non" button harder by sometimes moving it every 2s when on val page ====== */
+let autoMove = false;
+function startNoFlee(){
+if(autoMove) return;
+autoMove = true;
+noMoveInterval = setInterval(()=>{
+if(location.hash === '#val') moveNoRandom();
+}, 1600);
+}
+function stopNoFlee(){
+autoMove = false;
+clearInterval(noMoveInterval);
+}
+window.addEventListener('hashchange', ()=> {
+if(location.hash === '#val') startNoFlee(); else stopNoFlee();
+});
+if(location.hash === '#val') startNoFlee();
+
+/* ====== Accessibility: keyboard for quiz (enter to choose first) ====== */
+document.addEventListener('keydown', (e)=>{
+if(e.key === 'Enter' && location.hash === '#quiz'){
+const firstBtn = document.querySelector('#quiz .btn');
+if(firstBtn) firstBtn.click();
+}
+});
+
+/* ====== finishing touch: add more dynamic questions automatically every 8s (optional fun) ====== */
+let dynamicQCount = 0;
+const extras = [
+{ id: 'dessertPref', text: "Ton dessert préféré ?", choices:["chocolat","glace","fruits","tarte"], good:"chocolat" },
+{ id: 'modePref', text: "Tu préfères : balade ou soirée ?", choices:["balade","soirée","les deux"], good:"balade" },
+{ id: 'songPref', text: "Chanson romantique ou rap ?", choices:["romantique","rap","pop"], good:"romantique" }
+];
+setInterval(()=>{
+if(location.hash !== '#quiz') return;
+if(dynamicQCount >= extras.length) return;
+const q = extras[dynamicQCount++];
+const node = createQuestion(q);
+quizGrid.appendChild(node);
+}, 9000);
+
+/* ====== Note pour toi : comment éditer les bonnes réponses ====
+Dans la partie "CONFIG" au début du script, modifie l'objet 'answers'.
+Exemple : answers.couleurPref = "jaune";
+Tu peux aussi modifier la liste 'questions' pour changer le texte, les choix, ou la bonne réponse.
+*/
+
+/* ====== petit easter egg: si user arrive avec #surprise then auto start ====== */
+if(location.hash === '#surprise'){
+emitConfetti(document.body, 80);
+emitHearts(60);
+setTimeout(()=> location.hash = '#lettre', 700);
+}
+</script>
+</body>
+</html>
